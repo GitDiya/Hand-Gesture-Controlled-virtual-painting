@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Virtual Painting with Gesture Control</title>
+    <script src="https://cdn.jsdelivr.net/npm/handtrackjs/dist/handtrack.min.js"></script>
+    <style>
+        canvas { border: 1px solid black; }
+    </style>
+</head>
+<body>
+    <h1>Virtual Painting with Gesture Control</h1>
+    <canvas id="paintCanvas" width="800" height="600"></canvas>
+    <video id="video" width="640" height="480" autoplay></video>
+
+    <script>
+        const canvas = document.getElementById("paintCanvas");
+        const ctx = canvas.getContext("2d");
+        const video = document.getElementById("video");
+        const modelParams = {
+            flipHorizontal: false,   // flip e.g. for video
+            maxNumBoxes: 1,          // maximum number of boxes to detect
+            iouThreshold: 0.5,       // ioU threshold for non-max suppression
+            scoreThreshold: 0.6      // confidence threshold
+        };
+
+        let model;
+        let painting = false;
+
+        // Initialize the video feed and hand tracking model
+        handTrack.load(modelParams).then(loadedModel => {
+            model = loadedModel;
+            handTrack.startVideo(video).then(status => {
+                if (status) {
+                    console.log("Video started successfully.");
+                    detectHands();
+                } else {
+                    console.log("Please enable your webcam.");
+                }
+            });
+        });
+
+        // Detect hands and draw on canvas when detected
+        function detectHands() {
+            model.detect(video).then(predictions => {
+                if (predictions.length > 0) {
+                    const hand = predictions[0]; // Assuming one hand for simplicity
+
+                    // Start painting when hand is detected
+                    if (!painting) {
+                        painting = true;
+                        ctx.moveTo(hand.bbox[0], hand.bbox[1]);
+                    }
+
+                    ctx.lineTo(hand.bbox[0], hand.bbox[1]);
+                    ctx.strokeStyle = "black";
+                    ctx.lineWidth = 5;
+                    ctx.stroke();
+                } else {
+                    painting = false;
+                }
+                detectHands();
+            });
+        }
+    </script>
+</body>
+</html>
